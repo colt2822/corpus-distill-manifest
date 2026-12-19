@@ -1,5 +1,9 @@
 # corpus-distill-manifest
 
+[![CI](https://github.com/colt2822/corpus-distill-manifest/actions/workflows/ci.yml/badge.svg)](https://github.com/colt2822/corpus-distill-manifest/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+
 SQLite corpus manifest for incremental document indexing, OCR text normalization, SHA-256 deduplication, leakage auditing, and SFT/DPO JSONL export. Python 3.10+, zero runtime dependencies.
 
 ## Problem
@@ -7,6 +11,18 @@ SQLite corpus manifest for incremental document indexing, OCR text normalization
 Training-data pipelines often re-hash unchanged shards, miss half-written JSONL lines, or accidentally leak evaluation holdout examples into fine-tuning exports.
 
 ## Architecture
+
+```
+  [docs / .jsonl]
+         │  (settled-prefix byte watermark)
+         ▼
+  [OCR Normalizer] ──▶ [SHA-256 Dedup] ──▶ [SQLite WAL Manifest]
+                                                   │
+  [holdout_eval.jsonl] ──▶ [Leakage Audit] ◀───────┘
+                                 │  (0 hits required)
+                                 ▼
+                         [SFT / DPO JSONL]
+```
 
 - **Manifest (`db.py`)**: SQLite WAL database with `sources`, `chunks`, and `watermarks` tables and atomic transactions.
 - **OCR Hook (`ocr.py`)**: `OCRNormalizer` base class, `DefaultOCRNormalizer` (de-hyphenation, ligatures, whitespace), and `load_ocr_hook("module:callable")`.

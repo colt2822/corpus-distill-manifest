@@ -70,3 +70,21 @@ def test_cli_workflow(tmp_path: Path, capsys) -> None:
     out_file = tmp_path / "dpo.jsonl"
     assert cli_main(["--db", str(db), "export", "--out", str(out_file), "--format", "dpo"]) == 0
     assert out_file.exists()
+
+
+def test_half_written_jsonl_watermark_safety(tmp_path: Path) -> None:
+    db = tmp_path / "watermark.db"
+    conn = connect(db)
+    jsonl_file = tmp_path / "stream.jsonl"
+
+    line1 = json.dumps({"text": "First complete record for incremental ingestion."}) + "\n"
+    half_line2 = '{"text": "Second record still being'
+    jsonl_file.write_text(line1 + half_line2, encoding="utf-8")
+
+    res1 = ingest_path(conn, jsonl_file)
+    assert res1["chunks_inserted"] == 1
+
+    # Complete the second line and re-ingest; watermark should resume cleanly.
+    jsonl_file.write_text(line1 + half_line2 + ' written."}\n', encoding="utf-8")
+    res2 = ingest_path(conn, jsonl_file)
+    assert res2["chunks_inserted"] == 1
