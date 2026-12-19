@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "corpus-distill-manifest"
+version = "0.1.0"
+description = "SQLite corpus manifest for incremental indexing, OCR cleanup, SHA-256 dedup, leakage auditing, and SFT/DPO export"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+corpus-manifest = "corpus_distill_manifest.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
